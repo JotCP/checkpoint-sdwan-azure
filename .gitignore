@@ -12,6 +12,7 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
+!lab-config.example
 
 # Plan output files (may contain secrets in plaintext)
 *.tfplan

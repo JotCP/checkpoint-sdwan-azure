@@ -48,12 +48,7 @@ Therefore the following remain **manual** - see [SDWAN-MANUAL-STEPS.md](SDWAN-MA
 - Two public IPs on a single CloudGuard eth0 do **not** represent two independent ISPs; Azure routes both over the same backbone. Dual-WAN SD-WAN demos require either a second NIC + a separate public IP, or Azure ExpressRoute / peering as the second underlay.
 - A single WAN link in this first revision cannot demonstrate failover/failback, brownout, dynamic steering or application-based steering. Those scenarios are listed in [SCENARIOS.md](SCENARIOS.md) as **phase 2** and gated on manual WAN-link work.
 
-## 7. Operator-environment caveats on this machine
-
-- **Avast TLS inspection** breaks the Terraform ↔ provider-plugin localhost gRPC (`x509: certificate signed by unknown authority`) and also `git clone` over HTTPS that Terraform uses to fetch modules. Impact: `terraform validate` and `terraform plan` don't run locally. Workarounds: disable Avast Web Shield HTTPS scanning / exclude `terraform.exe`, or run `plan`/`validate` from CI.
-- Terraform, Azure CLI and PowerShell 7 are **not currently installed** on this operator machine. Install Terraform `>= 1.6`, Azure CLI, and `pwsh` 7 before running the scripts.
-
-## 8. What the first revision does **not** include (by design)
+## 7. What the first revision does **not** include (by design)
 
 - Azure Virtual WAN, Azure VPN Gateway, Azure Firewall, additional load balancers - none deployed.
 - Centralized Log Server separate from the Smart-1 - logs land on the management server.
