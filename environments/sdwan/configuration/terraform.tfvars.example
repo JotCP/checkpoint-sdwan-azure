@@ -1,0 +1,36 @@
+###############################################################################
+# sdwan/configuration - terraform.tfvars.example
+#
+# Copy to terraform.tfvars and fill in. No secrets: the management API admin
+# password is fetched at plan/apply time from the shared Key Vault.
+###############################################################################
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "11111111-1111-1111-1111-111111111111"
+
+# Shared management remote state
+shared_mgmt_state_resource_group  = "rg-cpsdwan-tfstate"
+shared_mgmt_state_storage_account = "sttfstate..."
+shared_mgmt_state_container       = "tfstate"
+shared_mgmt_state_key             = "shared-management.tfstate"
+
+# SD-WAN infrastructure remote state
+sdwan_infra_state_resource_group  = "rg-cpsdwan-tfstate"
+sdwan_infra_state_storage_account = "sttfstate..."
+sdwan_infra_state_container       = "tfstate"
+sdwan_infra_state_key             = "sdwan-infrastructure.tfstate"
+
+# Reach the Smart-1 Management API:
+#  - Best: run Terraform from a peered private subnet (e.g. the SmartConsole
+#    VM or a self-hosted agent) and use the Smart-1 PRIVATE IP.
+#  - Alternative: use the public IP (restricted by NSG + management_gui_client_network).
+mgmt_api_server   = "10.100.1.X"       # Smart-1 private IP (preferred)
+mgmt_api_username = "admin"
+# mgmt_api_password_secret_name = "mgmt-admin-password"   # default
+
+# Policy / community - defaults are fine
+# policy_package     = "Standard"
+# access_layer       = "Network"
+# vpn_community_name = "sdwan-overlay-star"
+# enable_sdwan_blade = true
+# gateway_version    = "R82.20"

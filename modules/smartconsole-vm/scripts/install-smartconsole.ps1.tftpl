@@ -1,0 +1,50 @@
+# SmartConsole bootstrap (rendered by Terraform) -- runs via CustomScriptExtension.
+$ErrorActionPreference = 'Stop'
+$log = 'C:\\Windows\\Temp\\install-smartconsole.log'
+function Log($m) { "$(Get-Date -Format o)  $m" | Out-File -FilePath $log -Append -Encoding utf8 }
+
+$installerUrl = '${installer_url}'
+$versionLabel = '${version_label}'
+$public = 'C:\\Users\\Public\\Desktop'
+New-Item -ItemType Directory -Force -Path $public | Out-Null
+
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+  if ([string]::IsNullOrWhiteSpace($installerUrl)) {
+    Log 'No installer URL provided. Writing manual install instructions to the desktop.'
+    @"
+SmartConsole ($versionLabel) was NOT installed automatically.
+
+The SmartConsole installer requires an authenticated download from Check Point
+and cannot be fetched without credentials.
+
+To install manually:
+  1. On a machine with Check Point User Center access, download the SmartConsole
+     installer matching the management server version ($versionLabel).
+  2. Copy the installer to this VM (or upload it to an Azure Blob and set the
+     Terraform variable 'smartconsole_installer_url' to a SAS URL, then re-run
+     Deploy-Management.ps1).
+  3. Run the installer:  Install_SmartConsole.exe  (or double-click it).
+
+Reference: https://sc1.checkpoint.com  ->  SmartConsole documentation.
+"@ | Out-File -FilePath (Join-Path $public 'INSTALL-SmartConsole-README.txt') -Encoding utf8
+    Log 'Instructions written.'
+    exit 0
+  }
+
+  $dest = 'C:\\Windows\\Temp\\Install_SmartConsole.exe'
+  Log "Downloading SmartConsole from provided URL..."
+  Invoke-WebRequest -Uri $installerUrl -OutFile $dest -UseBasicParsing
+  Log "Download complete ($((Get-Item $dest).Length) bytes). Running silent install..."
+
+  # Check Point SmartConsole supports a silent install switch.
+  $p = Start-Process -FilePath $dest -ArgumentList '/s' -Wait -PassThru
+  Log "Installer exit code: $($p.ExitCode)"
+  if ($p.ExitCode -ne 0) { throw "SmartConsole installer returned exit code $($p.ExitCode)" }
+  Log 'SmartConsole installation finished.'
+}
+catch {
+  Log "ERROR: $($_.Exception.Message)"
+  throw
+}

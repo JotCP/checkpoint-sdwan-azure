@@ -1,0 +1,35 @@
+###############################################################################
+# shared-management - terraform.tfvars.example
+#
+# Copy this file to terraform.tfvars and fill in the values.
+# Never commit terraform.tfvars (see .gitignore). No secrets in this file:
+# Gaia + SmartConsole admin passwords are generated and stored in Key Vault.
+###############################################################################
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "11111111-1111-1111-1111-111111111111"
+
+# Shared management lives in France Central by default (same as HQ).
+location = "francecentral"
+
+# Must resolve to your admin egress (home/office/VPN) IP or CIDR. NOT 0.0.0.0/0.
+admin_source_cidr = "203.0.113.42/32"
+
+# Key Vault name must be globally unique and 3-24 lowercase alphanumeric/'-'.
+key_vault_name = "kv-cpsdwan-lab-1234"
+
+# Microsoft Entra object IDs of additional operators who can read/rotate secrets.
+key_vault_admin_object_ids = []
+
+owner = "your.name@example.com"
+
+# To reuse an existing Smart-1 management server, do NOT run this stack at
+# all; point sdwan/configuration at your existing management server instead.
+# To skip only the Windows SmartConsole jumpbox (compute savings):
+# deploy_smartconsole = false
+
+# Optional: silent install URL (Blob SAS) to the SmartConsole EXE.
+smartconsole_installer_url = ""
+
+# Cost control - set to false between demos:
+# deploy_bastion = false

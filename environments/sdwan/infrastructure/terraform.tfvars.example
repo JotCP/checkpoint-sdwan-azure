@@ -1,0 +1,40 @@
+###############################################################################
+# sdwan/infrastructure - terraform.tfvars.example
+#
+# Copy to terraform.tfvars and fill in. No passwords here: the gateway Gaia
+# password + SIC OTP are generated and stored in the shared Key Vault.
+###############################################################################
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "11111111-1111-1111-1111-111111111111"
+
+# Shared management remote state (output of the shared-management stack)
+shared_mgmt_state_resource_group  = "rg-cpsdwan-tfstate"
+shared_mgmt_state_storage_account = "sttfstate..."
+shared_mgmt_state_container       = "tfstate"
+shared_mgmt_state_key             = "shared-management.tfstate"
+
+# Shared Key Vault (passwords + SIC live here)
+key_vault_name           = "kv-cpsdwan-lab-1234"
+key_vault_resource_group = "rg-cp-shared-management"
+
+owner       = "your.name@example.com"
+environment = "lab"
+
+# SSH public key for the demo Linux workload VMs (azureuser).
+workload_admin_ssh_public_key = "ssh-ed25519 AAAA... you@laptop"
+
+# PoC identifier (used for safe cleanup filtering; keep short)
+poc_id = "poc1"
+
+# Change CIDRs / regions if needed - the defaults match the brief.
+# hq_address_space     = ["10.10.0.0/16"]
+# branch_address_space = ["10.20.0.0/16"]
+
+# Licensing (the user chose BYOL for this project)
+# gateway_vm_os_sku = "sg-byol"      # requires license attachment post-deploy
+# To try PAYG instead (NGTP): gateway_vm_os_sku = "sg-ngtp"
+#   - validate SD-WAN entitlement separately before relying on it.
+
+# MANA posture - keep true until validated on the deployed Gaia + JHF (SK183754)
+legacy_vmnva_opt_out = true
