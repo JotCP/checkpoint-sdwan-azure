@@ -1,6 +1,6 @@
 # Check Point SD-WAN on Azure — PoC Lab
 
-Deploy a **Check Point Quantum SD-WAN R82.20** proof-of-concept on Azure with Terraform and PowerShell.
+Deploy a **Check Point Quantum SD-WAN R82.20** proof-of-concept on Azure with Terraform and PowerShell, using **Check Point Cloud Firewall** (formerly CloudGuard Network Security) gateways.
 
 ## What this builds
 
@@ -11,7 +11,7 @@ Deploy a **Check Point Quantum SD-WAN R82.20** proof-of-concept on Azure with Te
               ┌───────┴────────┐   ┌────────┴───────┐
               │  HQ Gateway    │   │ Branch Gateway  │
               │  France Central│   │ West Europe     │
-              │  (CloudGuard   │◄══╪══════════════►  │
+              │ (Cloud Firewall│◄══╪══════════════►  │
               │   R82.20)      │   │ IPsec overlay   │
               └───────┬────────┘   └────────┬───────┘
                       │                     │
@@ -30,7 +30,7 @@ Deploy a **Check Point Quantum SD-WAN R82.20** proof-of-concept on Azure with Te
                     └─────────────────────┘
 ```
 
-Two Check Point CloudGuard gateways connected by an IPsec VPN overlay:
+Two Check Point Cloud Firewall gateways connected by an IPsec VPN overlay:
 
 - **HQ** (France Central) — gateway + nginx web server
 - **Branch** (West Europe) — gateway + Linux client
@@ -55,7 +55,7 @@ For the full architecture diagram with IP addresses and traffic flows, see [docs
 You also need:
 
 - An Azure subscription where you are **Owner** or **User Access Administrator**.
-- Check Point CloudGuard BYOL licenses **with SD-WAN entitlement** (or PAYG `sg-ngtp`/`sg-ngtx` — verify SD-WAN is included).
+- Check Point Cloud Firewall BYOL licenses **with SD-WAN entitlement** (or PAYG `sg-ngtp`/`sg-ngtx` — verify SD-WAN is included).
 - An SSH public key for the Linux workload VMs.
 
 ---
@@ -113,7 +113,7 @@ checkpoint-sdwan-azure/
 │   └── Test-SDWAN.ps1             # Validation with explicit parameters
 ├── modules/                       # Reusable Terraform modules
 │   ├── network/                   # VNet, subnets, NSGs, UDRs, Bastion
-│   ├── cloudguard-gateway/        # CloudGuard single-gateway (wraps v1.8.0)
+│   ├── cloudguard-gateway/        # Cloud Firewall gateway (wraps official module v1.8.0)
 │   ├── management-server/         # Smart-1 management (wraps v1.8.0)
 │   ├── smartconsole-vm/           # Windows SmartConsole jumpbox
 │   ├── workload-vm/               # Linux demo VM
@@ -134,7 +134,7 @@ There are **three independent Terraform states** so you can destroy and recreate
 
 | Component | Version |
 | --- | --- |
-| CloudGuard Azure module (`single-gateway` / `management`) | 1.8.0 |
+| Cloud Firewall Azure module (`cloudguard-network-security`, submodules `single-gateway` / `management`) | 1.8.0 |
 | Check Point Terraform provider | ~> 3.5 (3.5.0) |
 | AzureRM provider | ~> 4.0 |
 | Terraform CLI | >= 1.6.0, < 2.0.0 |

@@ -39,7 +39,7 @@ The shared management stack is isolated on purpose: future projects can connect 
 
 | Rule | Why |
 | --- | --- |
-| Never pass `security_rules = []` to the CloudGuard module | It removes all inbound NSG rules. The `cloudguard-gateway` wrapper has a safe default — use it or supply a tighter set. |
+| Never pass `security_rules = []` to the Cloud Firewall module | It removes all inbound NSG rules. The `cloudguard-gateway` wrapper has a safe default — use it or supply a tighter set. |
 | Keep secrets in Key Vault | Let Terraform fetch them via `azurerm_key_vault_secret` data sources. Never put passwords in `.tfvars`. |
 | Give each project a unique `poc_id` | Destroy scripts filter by this tag for safe cleanup. |
 | Stamp every Check Point object with a comment containing the project ID | This is the most reliable way to identify "safe to delete" objects in SmartConsole. |
@@ -48,6 +48,6 @@ The shared management stack is isolated on purpose: future projects can connect 
 
 ## Ideas for future projects
 
-- **GWLB + VMSS** — Azure Gateway Load Balancer with CloudGuard VMSS (official module's `vmss` submodule).
-- **Azure Virtual WAN** — CloudGuard NVA in Virtual WAN (Check Point's vWAN integration guide + `nva` submodule).
+- **GWLB + VMSS** — Azure Gateway Load Balancer with Cloud Firewall VMSS (official module's `vmss` submodule).
+- **Azure Virtual WAN** — Cloud Firewall NVA in Virtual WAN (Check Point's vWAN integration guide + `nva` submodule).
 - **Cross-cloud spoke** — AWS or GCP gateway managed by the same Smart-1, for a single pane of glass.

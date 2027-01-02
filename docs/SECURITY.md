@@ -34,7 +34,7 @@ How secrets are protected:
 | --- | --- | --- |
 | **Smart-1 management** (public IP) | `admin_source_cidr` only | NSG + `management_GUI_client_network`. For zero public exposure, use Smart-1's private IP from a peered subnet and deny Internet inbound in the NSG. |
 | **SmartConsole VM** | Private only (no public IP) | Access via Azure Bastion only. Explicit `DenyRDPFromInternet` NSG rule at priority 4000. |
-| **CloudGuard gateways eth0** | Public IP (WAN side) | Gateway NSG is permissive by design — the gateway itself enforces security policy. For production, pass a tighter rule set via `security_rules` in `modules/cloudguard-gateway`. |
+| **Cloud Firewall gateways eth0** | Public IP (WAN side) | Gateway NSG is permissive by design — the gateway itself enforces security policy. For production, pass a tighter rule set via `security_rules` in `modules/cloudguard-gateway`. |
 | **Workload VMs** | Private only (no public IP) | UDR forces all egress through the local gateway. NSG allows intra-VNet traffic only. |
 | **Key Vault** | Public endpoint with network ACL | Allow list: `admin_source_cidr` + management/SmartConsole subnet service endpoints. |
 

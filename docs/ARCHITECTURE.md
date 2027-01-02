@@ -23,7 +23,7 @@
 │  └──────────┬───────────────┘  │  │  └──────────┬───────────────┘           │
 │             │                  │  │             │                            │
 │  ┌──────────┴───────────────┐  │  │  ┌──────────┴───────────────┐           │
-│  │   CloudGuard GW (R82.20) │  │  │  │   CloudGuard GW (R82.20) │           │
+│  │  Cloud Firewall (R82.20) │  │  │  │  Cloud Firewall (R82.20) │           │
 │  │   SD-WAN blade enabled   │  │  │  │   SD-WAN blade enabled   │           │
 │  └──────────┬───────────────┘  │  │  └──────────┬───────────────┘           │
 │             │                  │  │             │                            │
@@ -86,12 +86,12 @@ flowchart TB
     end
 
     subgraph HQ["📍 HQ Site — France Central (on-demand)"]
-        HQ_GW["CloudGuard GW HQ<br/>eth0: 10.10.1.10 (WAN)<br/>eth1: 10.10.2.10 (LAN)"]
+        HQ_GW["Cloud Firewall HQ<br/>eth0: 10.10.1.10 (WAN)<br/>eth1: 10.10.2.10 (LAN)"]
         HQ_VM["nginx workload<br/>10.10.10.10"]
     end
 
     subgraph BR["📍 Branch Site — West Europe (on-demand)"]
-        BR_GW["CloudGuard GW Branch<br/>eth0: 10.20.1.10 (WAN)<br/>eth1: 10.20.2.10 (LAN)"]
+        BR_GW["Cloud Firewall Branch<br/>eth0: 10.20.1.10 (WAN)<br/>eth1: 10.20.2.10 (LAN)"]
         BR_VM["Linux client<br/>10.20.10.10"]
     end
 

@@ -1,6 +1,6 @@
 # module: cloudguard-gateway
 
-Thin wrapper around the official **`CheckPointSW/cloudguard-network-security/azure//modules/single-gateway`** (pinned `1.8.0`), deploying one CloudGuard Security Gateway in **existing-VNet mode** (the `network` module owns the VNet).
+Thin wrapper around the official **`CheckPointSW/cloudguard-network-security/azure//modules/single-gateway`** (pinned `1.8.0`), deploying one **Check Point Cloud Firewall** gateway (formerly CloudGuard) in **existing-VNet mode** (the `network` module owns the VNet).
 
 Adds on top of the official module:
 - **MANA / SK183754** `LegacyVMNVA` opt-out tag handling (`legacy_vmnva_opt_out`, default `true`).

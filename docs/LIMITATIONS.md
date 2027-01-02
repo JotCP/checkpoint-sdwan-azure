@@ -9,7 +9,7 @@ Read this before promising SD-WAN behavior in a demo.
 | What | How | Where |
 | --- | --- | --- |
 | Azure topology (RG, VNet, subnets, NSGs, UDRs, Bastion) | `modules/network` | `environments/*/infrastructure` and `shared-management` |
-| CloudGuard gateway appliances (R82.20) | Official module `single-gateway` v1.8.0 | `modules/cloudguard-gateway` |
+| Cloud Firewall gateway appliances (R82.20) | Official module `single-gateway` v1.8.0 | `modules/cloudguard-gateway` |
 | Smart-1 Management Server | Official module `management` v1.8.0 | `modules/management-server` |
 | Windows SmartConsole jumpbox | AzureRM `windows_virtual_machine` + Custom Script Extension | `modules/smartconsole-vm` |
 | Gateway objects + SIC + topology + anti-spoofing + VPN domain | `checkpoint_management_simple_gateway` (provider 3.5.0) | `modules/sdwan` |
@@ -31,7 +31,7 @@ This means the following must be configured **manually** — see [SDWAN-MANUAL-S
 
 ## 3. Licensing is not validated at deploy time
 
-- Default is **BYOL** (`sg-byol`). CloudGuard BYOL **does not automatically include SD-WAN**. After deployment, attach the correct CloudGuard + SD-WAN licenses in Check Point User Center and install them (`cplic put`).
+- Default is **BYOL** (`sg-byol`). Cloud Firewall BYOL **does not automatically include SD-WAN**. After deployment, attach the correct Cloud Firewall + SD-WAN licenses in Check Point User Center and install them (`cplic put`).
 - PAYG alternatives (`sg-ngtp`, `sg-ngtx`) are supported but **verify SD-WAN entitlement** before relying on it.
 - This lab never fetches or attaches licenses automatically.
 

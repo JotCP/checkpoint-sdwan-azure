@@ -23,8 +23,8 @@
 
 | Resource | Size / SKU | ~ USD/hour |
 | --- | --- | --- |
-| CloudGuard GW HQ | Standard_D4ds_v5 (BYOL) | 0.20 |
-| CloudGuard GW Branch | Standard_D4ds_v5 (BYOL) | 0.20 |
+| Cloud Firewall GW HQ | Standard_D4ds_v5 (BYOL) | 0.20 |
+| Cloud Firewall GW Branch | Standard_D4ds_v5 (BYOL) | 0.20 |
 | Managed disks (2 x 100 GB SSD + OS) | | 0.06 |
 | Linux workloads (B1s x 2) | | 0.03 |
 | Public IPs (2 gateways) | | 0.01 |

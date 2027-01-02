@@ -6,10 +6,10 @@ These steps must be completed **after** `Deploy-SDWAN.ps1` finishes successfully
 
 ## Step 1 — Attach licenses (BYOL only)
 
-CloudGuard BYOL **does not automatically include SD-WAN**. You must attach licenses manually.
+Cloud Firewall BYOL **does not automatically include SD-WAN**. You must attach licenses manually.
 
-1. In **Check Point User Center**, open the CloudGuard contracts for both gateways and attach:
-   - **CloudGuard Network Security R82.20** entitlement
+1. In **Check Point User Center**, open the Cloud Firewall contracts for both gateways and attach:
+   - **Check Point Cloud Firewall R82.20** entitlement
    - **Quantum SD-WAN** entitlement
 2. Download the `.lic` files.
 3. SSH into each gateway and install:

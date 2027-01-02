@@ -7,7 +7,7 @@ The lab uses three separate Terraform states so you can destroy the SD-WAN lab w
 | State file | What it owns | Lifetime |
 | --- | --- | --- |
 | `shared-management.tfstate` | Resource group, management VNet, Smart-1, SmartConsole, Key Vault, Bastion | **Permanent** — deploy once, keep forever |
-| `sdwan-infrastructure.tfstate` | HQ + Branch resource groups, VNets, peerings, CloudGuard gateways, workload VMs, Key Vault secrets | **On-demand** — destroy and recreate freely |
+| `sdwan-infrastructure.tfstate` | HQ + Branch resource groups, VNets, peerings, Cloud Firewall gateways, workload VMs, Key Vault secrets | **On-demand** — destroy and recreate freely |
 | `sdwan-configuration.tfstate` | Check Point objects: gateway definitions, VPN community, access rules, policy install | **On-demand** — follows the infrastructure state |
 
 All three state files live as blobs in the same Azure Storage container.
