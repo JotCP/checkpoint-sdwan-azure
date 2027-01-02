@@ -1,35 +1,53 @@
-# Extending the platform with a new Check Point project
+# Adding a new Check Point project
 
-The shared-management stack is deliberately isolated so future projects can connect to the same Smart-1 without rebuilding management.
+The shared management stack is isolated on purpose: future projects can connect to the same Smart-1 without rebuilding it.
 
-## Pattern
+---
 
-1. Create a new environment folder (e.g. `environments/gwlb/`, `environments/vwan/`, `environments/aws-cross-cloud/`) with its own backend state key.
-2. In the new environment:
-   - Read the shared-management remote state (`data "terraform_remote_state" "shared_management"`) to discover the management VNet name, resource group, Key Vault name, and management private IP.
-   - Peer the new VNet with the management VNet (or establish an alternative reachable path - ExpressRoute, VPN Gateway, etc.).
-   - Reuse the existing modules:
-     - `modules/network` for Azure topology.
-     - `modules/cloudguard-gateway` for gateways (set `legacy_vmnva_opt_out` according to [LIMITATIONS.md](LIMITATIONS.md)).
-     - `modules/workload-vm` for demo workloads.
-   - Create a project-scoped sibling of `modules/sdwan` (or reuse it) that writes **Check Point objects tagged for the new project**:
-     - `comments = "Managed by Terraform - <new-project> (<poc id>)"`
-     - A dedicated policy package name (`policy_package = "<new-project>-standard"`) to avoid clobbering unrelated policies.
+## How to add a new project
 
-## Reuse vs. replace management
+1. **Create a new environment folder** (e.g. `environments/gwlb/`, `environments/vwan/`, `environments/aws-cross-cloud/`) with its own backend state key.
 
-- To reuse: deploy the new stack with the shared management remote-state inputs; nothing else is required.
-- To replace: set `deploy_management = false` in shared-management, point the new stack at your external Smart-1 by supplying `mgmt_api_server` + a KV secret with the admin password; existing sdwan configuration stays unaffected.
+2. **In the new environment:**
 
-## Guardrails to copy forward
+   - Read the shared management remote state to get the management VNet name, resource group, Key Vault name, and management private IP:
+     ```hcl
+     data "terraform_remote_state" "shared_management" { ... }
+     ```
+   - Peer the new VNet with the management VNet (or use ExpressRoute, VPN Gateway, etc.).
+   - Reuse existing modules:
+     - `modules/network` for Azure topology
+     - `modules/cloudguard-gateway` for gateways (set `legacy_vmnva_opt_out` per [LIMITATIONS.md](LIMITATIONS.md))
+     - `modules/workload-vm` for demo VMs
 
-- Never pass `security_rules = []` to the official CloudGuard module; it removes all inbound rules. The `cloudguard-gateway` wrapper has a safe default fallback - use it or supply a tighter set.
-- Always keep secrets in Key Vault and let Terraform fetch them via `azurerm_key_vault_secret` data sources.
-- Give each project a unique `poc_id` and project-scoped tags; destroy scripts can then filter cleanly.
-- Stamp every Check Point object with a comment containing the project id - it is the most reliable "safe to delete" signal in SmartConsole.
+3. **Create a project-scoped Check Point configuration module** (or reuse `modules/sdwan`):
+   - Tag all objects: `comments = "Managed by Terraform - <new-project> (<poc id>)"`
+   - Use a **dedicated policy package** (`policy_package = "<new-project>-standard"`) to avoid clobbering other policies.
 
-## Suggested future projects
+---
 
-- **GWLB in front of VMSS** (Azure Gateway Load Balancer + CloudGuard VMSS from the official module's `vmss` submodule).
-- **Azure Virtual WAN with CloudGuard NVA** (CheckPointSW's vWAN integration guide + the `nva` submodule).
-- **Cross-cloud spoke** (AWS or GCP gateway managed by the same Smart-1 for a single pane of glass).
+## Reusing vs. replacing the management server
+
+| Option | How |
+| --- | --- |
+| **Reuse the shared Smart-1** | Deploy the new stack with the shared management remote-state inputs. Nothing else needed. |
+| **Use your own Smart-1** | Skip the shared-management stack. Point the new stack at your server via `mgmt_api_server` and store its admin password in a Key Vault secret. |
+
+---
+
+## Rules to follow in every new project
+
+| Rule | Why |
+| --- | --- |
+| Never pass `security_rules = []` to the CloudGuard module | It removes all inbound NSG rules. The `cloudguard-gateway` wrapper has a safe default — use it or supply a tighter set. |
+| Keep secrets in Key Vault | Let Terraform fetch them via `azurerm_key_vault_secret` data sources. Never put passwords in `.tfvars`. |
+| Give each project a unique `poc_id` | Destroy scripts filter by this tag for safe cleanup. |
+| Stamp every Check Point object with a comment containing the project ID | This is the most reliable way to identify "safe to delete" objects in SmartConsole. |
+
+---
+
+## Ideas for future projects
+
+- **GWLB + VMSS** — Azure Gateway Load Balancer with CloudGuard VMSS (official module's `vmss` submodule).
+- **Azure Virtual WAN** — CloudGuard NVA in Virtual WAN (Check Point's vWAN integration guide + `nva` submodule).
+- **Cross-cloud spoke** — AWS or GCP gateway managed by the same Smart-1, for a single pane of glass.

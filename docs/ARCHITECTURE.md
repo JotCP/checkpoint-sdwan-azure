@@ -1,13 +1,13 @@
 # Architecture
 
-## Topology
+## Network diagram
 
 ```mermaid
 flowchart LR
-    subgraph MGMT["Shared management (France Central) - permanent"]
+    subgraph MGMT["Shared management (France Central) — permanent"]
       direction TB
-      KV["Azure Key Vault<br/>secrets, SIC OTPs"]
-      SMART1["Smart-1 Security Management<br/>(R82.20)"]
+      KV["Azure Key Vault<br/>passwords + SIC secrets"]
+      SMART1["Smart-1 Management<br/>(R82.20)"]
       SMC["Windows SmartConsole<br/>jumpbox"]
       BAS["Azure Bastion"]
       MGMT_VNET[["vnet-cp-mgmt<br/>10.100.0.0/16"]]
@@ -17,7 +17,7 @@ flowchart LR
       KV -.- SMART1
     end
 
-    subgraph HQ["HQ / Data Center (France Central) - on-demand"]
+    subgraph HQ["HQ / Data Center (France Central) — on-demand"]
       direction TB
       HQ_VNET[["vnet-cpsdwan-hq<br/>10.10.0.0/16"]]
       HQ_FE[("Frontend 10.10.1.0/24")]
@@ -29,10 +29,10 @@ flowchart LR
       HQ_GW --- HQ_FE
       HQ_GW --- HQ_BE
       HQ_WEB --- HQ_WL
-      HQ_WL -. "UDR 0/0 -> HQ_GW eth1" .- HQ_GW
+      HQ_WL -. "UDR 0/0 → HQ_GW eth1" .- HQ_GW
     end
 
-    subgraph BR["Branch Office (West Europe) - on-demand"]
+    subgraph BR["Branch Office (West Europe) — on-demand"]
       direction TB
       BR_VNET[["vnet-cpsdwan-branch<br/>10.20.0.0/16"]]
       BR_FE[("Frontend 10.20.1.0/24")]
@@ -44,7 +44,7 @@ flowchart LR
       BR_GW --- BR_FE
       BR_GW --- BR_BE
       BR_CLI --- BR_WL
-      BR_WL -. "UDR 0/0 -> BR_GW eth1" .- BR_GW
+      BR_WL -. "UDR 0/0 → BR_GW eth1" .- BR_GW
     end
 
     Internet((Internet))
@@ -60,49 +60,67 @@ flowchart LR
 
 ## IP addressing plan
 
-| Range              | Usage                                                                 |
-| ------------------ | --------------------------------------------------------------------- |
-| `10.100.0.0/16`    | Shared management VNet                                                |
-| `10.100.1.0/24`    | Smart-1 management subnet                                             |
-| `10.100.2.0/24`    | SmartConsole subnet                                                   |
-| `10.100.255.0/26`  | `AzureBastionSubnet`                                                  |
-| `10.10.0.0/16`     | HQ VNet                                                               |
-| `10.10.1.0/24`     | HQ Frontend (eth0 / WAN)                                              |
-| `10.10.2.0/24`     | HQ Backend (eth1 / LAN)                                               |
-| `10.10.10.0/24`    | HQ Workload (nginx host, encryption domain of the HQ gateway)         |
-| `10.20.0.0/16`     | Branch VNet                                                           |
-| `10.20.1.0/24`     | Branch Frontend                                                       |
-| `10.20.2.0/24`     | Branch Backend                                                        |
-| `10.20.10.0/24`    | Branch Workload (client host, encryption domain of the Branch gateway)|
+| Range | What it is used for |
+| --- | --- |
+| `10.100.0.0/16` | Shared management VNet |
+| `10.100.1.0/24` | Smart-1 management subnet |
+| `10.100.2.0/24` | SmartConsole subnet |
+| `10.100.255.0/26` | `AzureBastionSubnet` |
+| `10.10.0.0/16` | HQ VNet |
+| `10.10.1.0/24` | HQ Frontend (eth0 — WAN side of the gateway) |
+| `10.10.2.0/24` | HQ Backend (eth1 — LAN side of the gateway) |
+| `10.10.10.0/24` | HQ Workload (nginx server; also the HQ encryption domain) |
+| `10.20.0.0/16` | Branch VNet |
+| `10.20.1.0/24` | Branch Frontend (eth0 — WAN side) |
+| `10.20.2.0/24` | Branch Backend (eth1 — LAN side) |
+| `10.20.10.0/24` | Branch Workload (client; also the Branch encryption domain) |
 
-`.10` is the deterministic private IP for both gateway interfaces and both workload VMs (see `locals.*_gw_eth0_ip` / `*_workload_ip` in `environments/sdwan/infrastructure/main.tf`).
+All gateway interfaces and workload VMs use `.10` as their host address (e.g. `10.10.1.10` for HQ eth0). This is set deterministically in `environments/sdwan/infrastructure/main.tf` via `cidrhost()`.
 
-## Traffic flows
+## How traffic flows
 
-1. **Branch workload -> HQ workload (overlay)**
-   `Branch workload -> UDR -> Branch GW eth1 (LAN) -> Branch GW eth0 (WAN, public IP) -> IPsec star community center HQ -> HQ GW eth0 -> HQ GW eth1 -> HQ workload`.
-   Policy rule `SDWAN-PoC - Overlay HQ<->Branch` is matched; traffic is encrypted end-to-end on the Azure backbone.
+### 1. Branch workload → HQ workload (private overlay)
 
-2. **Internet Local Breakout**
-   `Workload -> UDR -> local GW eth1 -> GW eth0 -> Azure SNAT -> Internet`.
-   Policy rule `SDWAN-PoC - Internet Local Breakout` is matched; firewall inspection on the gateway.
+```
+Branch client → UDR → Branch GW eth1 (LAN)
+  → Branch GW eth0 (WAN, public IP)
+  → IPsec tunnel over Internet
+  → HQ GW eth0 → HQ GW eth1 → HQ nginx
+```
 
-3. **Management plane**
-   `SmartConsole (via Bastion) -> Smart-1 private IP -> gateways' private IP over VNet peering`.
-   SIC is established with the one-time password stored in the Key Vault; the `checkpoint` Terraform provider targets Smart-1's **private IP** when `sdwan/configuration` runs from a peered subnet (preferred), or its public IP (restricted by NSG + `management_GUI_client_network`).
+This matches the access rule `SDWAN-PoC - Overlay HQ<->Branch`. Traffic is encrypted end-to-end between the two gateways using the star VPN community.
 
-## Anti-spoofing and firewall-bypass prevention
+### 2. Internet local breakout
 
-- Gateway interface topology set via `simple_gateway.interfaces`: `eth0` = `external`, `eth1` = `internal`, both with `anti_spoofing = true`.
-- Workload subnet UDR sends `0.0.0.0/0` to the backend NIC private IP of the local gateway (`VirtualAppliance` next hop, BGP propagation disabled). This forces east/west + egress through the gateway; traffic cannot bypass the firewall by exiting on the Azure default route.
-- The gateway's NSG (owned by the official Check Point module) is intentionally permissive on eth0 since the gateway itself is the policy enforcement point. Harden it in `security_rules` for production.
-- The management subnet NSG rejects public RDP by default; SmartConsole is reached only through Azure Bastion.
+```
+Workload → UDR → local GW eth1 → GW eth0 → Azure SNAT → Internet
+```
 
-## VPN community
+Each site exits to the Internet through its own gateway. This matches the rule `SDWAN-PoC - Internet Local Breakout`.
 
-Star community `sdwan-overlay-star`, center = HQ, satellite = Branch, `encryption_method = prefer ikev2 but support ikev1`, `encryption_suite = suite-b-gcm-256`. Site encryption domains are the per-site **workload network** objects. No additional gateways share this community - safe to destroy it when tearing the lab down.
+### 3. Management plane
 
-## Where the SD-WAN blade stops being automated
+```
+SmartConsole (via Bastion RDP) → Smart-1 private IP → gateways over VNet peering
+```
 
-- `simple_gateway.enable_sdwan = true` is set on both gateway objects by the `sdwan` module.
-- Everything beyond that (WAN link definitions, circuits, steering rules, application-based steering, overlay probing thresholds beyond the `sdwan_settings.overlay_probing_settings` block) must be configured **manually** - see [SDWAN-MANUAL-STEPS.md](SDWAN-MANUAL-STEPS.md).
+SIC (Secure Internal Communication) is established with a one-time password stored in Key Vault. The `checkpoint` Terraform provider connects to Smart-1 either via its **private IP** (preferred, from a peered subnet) or via its **public IP** (restricted by NSG + `management_GUI_client_network`).
+
+## Security: anti-spoofing and forced routing
+
+- **Gateway interface topology:** `eth0` = external, `eth1` = internal, both with anti-spoofing enabled.
+- **Forced routing:** Workload subnets have a UDR that sends `0.0.0.0/0` to the gateway's backend NIC (`VirtualAppliance` next hop, BGP propagation disabled). Traffic **cannot** bypass the firewall.
+- **Gateway NSG:** Intentionally permissive on eth0 — the gateway itself is the policy enforcement point. For production, pass a tighter rule set via `security_rules` in `modules/cloudguard-gateway`.
+- **SmartConsole:** No public RDP. Access is only through Azure Bastion.
+
+## VPN community details
+
+- **Name:** `sdwan-overlay-star`
+- **Topology:** Star — HQ is the center, Branch is the satellite
+- **Encryption:** IKEv2 preferred, Suite-B GCM-256
+- **Encryption domains:** Per-site workload network objects (`net-hq-workload`, `net-branch-workload`)
+- No other gateways share this community, so it is safe to destroy when tearing the lab down.
+
+## Where automation stops (SD-WAN blade)
+
+Terraform sets `enable_sdwan = true` on both gateway objects. Everything beyond that — WAN link definitions, circuits, steering rules, application-based steering, overlay probing thresholds — must be configured **by hand**. See [SDWAN-MANUAL-STEPS.md](SDWAN-MANUAL-STEPS.md) for instructions.
