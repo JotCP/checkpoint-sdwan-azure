@@ -4,6 +4,32 @@ Deploy a **Check Point Quantum SD-WAN R82.20** proof-of-concept on Azure with Te
 
 ## What this builds
 
+```
+                              INTERNET
+                      ┌──────────┴──────────┐
+                      │                     │
+              ┌───────┴────────┐   ┌────────┴───────┐
+              │  HQ Gateway    │   │ Branch Gateway  │
+              │  France Central│   │ West Europe     │
+              │  (CloudGuard   │◄══╪══════════════►  │
+              │   R82.20)      │   │ IPsec overlay   │
+              └───────┬────────┘   └────────┬───────┘
+                      │                     │
+              ┌───────┴────────┐   ┌────────┴───────┐
+              │  nginx server  │   │  Linux client   │
+              │  10.10.10.10   │   │  10.20.10.10    │
+              └────────────────┘   └────────────────┘
+                      │                     │
+                      └──── VNet peering ───┘
+                               │
+                    ┌──────────┴──────────┐
+                    │  Shared Management  │
+                    │  Smart-1 + Console  │
+                    │  + Key Vault        │
+                    │  (permanent)        │
+                    └─────────────────────┘
+```
+
 Two Check Point CloudGuard gateways connected by an IPsec VPN overlay:
 
 - **HQ** (France Central) — gateway + nginx web server
@@ -11,6 +37,8 @@ Two Check Point CloudGuard gateways connected by an IPsec VPN overlay:
 - **Shared management** — Smart-1 server, Windows SmartConsole jumpbox, Azure Key Vault
 
 The Branch client can reach the HQ web server through the encrypted overlay. Both sites break out to the Internet through their local gateway. A shared Smart-1 server manages both gateways from a single console.
+
+For the full architecture diagram with IP addresses and traffic flows, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 > **What is automated vs. manual:** Terraform creates all Azure infrastructure, configures gateway objects, VPN, security policy, and enables the SD-WAN blade. However, **WAN link definitions** and **SD-WAN steering rules** must be configured by hand — the Check Point Terraform provider (3.5.0) does not support these yet. See [docs/SDWAN-MANUAL-STEPS.md](docs/SDWAN-MANUAL-STEPS.md) for the manual steps and [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the full list.
 
